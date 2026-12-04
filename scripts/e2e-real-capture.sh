@@ -24,7 +24,7 @@ PY
 afplay -v 0.05 "$TMP/tone.wav" &
 open -n "$APP" --args --selftest-serve 25 "$TMP/url"
 node scripts/e2e-browser.mjs --url-file "$TMP/url" --freq 1000 || STATUS=$?
-sleep 6
+for _ in $(seq 1 40); do [ -f "$TMP/url.info" ] && break; sleep 1; done
 echo "--- app report"
 cat "$TMP/url.info" 2>/dev/null || echo "(no report written)"
 exit "${STATUS:-0}"
