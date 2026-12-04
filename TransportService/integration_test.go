@@ -31,7 +31,7 @@ type testEnv struct {
 func startTestServer(t *testing.T, maxClients int) *testEnv {
 	t.Helper()
 	web := t.TempDir()
-	for _, f := range []string{"index.html", "player.js", "style.css"} {
+	for _, f := range []string{"index.html", "player.js", "style.css", "keepawake.mp4"} {
 		os.WriteFile(filepath.Join(web, f), []byte("<!-- "+f+" -->"), 0o644)
 	}
 	os.WriteFile(filepath.Join(web, "secret.txt"), []byte("nope"), 0o644)
@@ -77,7 +77,7 @@ func (e *testEnv) pair(t *testing.T, c *http.Client, token, origin string) int {
 func TestHTTPStaticAllowlistAndHeaders(t *testing.T) {
 	e := startTestServer(t, 1)
 	c := e.client(t)
-	for path, want := range map[string]int{"/": 200, "/player.js": 200, "/secret.txt": 404, "/../secret.txt": 404, "/reconnect.js": 404, "/sdp.js": 404} {
+	for path, want := range map[string]int{"/": 200, "/player.js": 200, "/keepawake.mp4": 200, "/secret.txt": 404, "/../secret.txt": 404, "/reconnect.js": 404, "/sdp.js": 404} {
 		resp, err := c.Get(e.base + path)
 		if err != nil {
 			t.Fatal(err)
@@ -85,6 +85,9 @@ func TestHTTPStaticAllowlistAndHeaders(t *testing.T) {
 		resp.Body.Close()
 		if resp.StatusCode != want {
 			t.Errorf("%s: got %d want %d", path, resp.StatusCode, want)
+		}
+		if path == "/keepawake.mp4" && resp.Header.Get("Content-Type") != "video/mp4" {
+			t.Errorf("keepawake.mp4 content type %q", resp.Header.Get("Content-Type"))
 		}
 		if path == "/" && !strings.Contains(resp.Header.Get("Content-Security-Policy"), "default-src 'self'") {
 			t.Error("missing CSP")

@@ -9,6 +9,7 @@ const ui = {
   dot: $('dot'), status: $('status'), detail: $('detail'), toggle: $('toggle'), unmute: $('unmute'),
   volume: $('volume'), volumeOut: $('volumeOut'), reconnect: $('reconnect'), host: $('host'),
   rtt: $('rtt'), jb: $('jb'), lost: $('lost'), concealed: $('concealed'), wake: $('wake'), wakeHint: $('wakeHint'),
+  dim: $('dim'), dimButton: $('dimButton'),
 };
 
 let state = initial();
@@ -26,6 +27,7 @@ window.__mab = {
   get state() { return state; }, get pc() { return pc; }, audio,
   // Exercises the same path as a dropped connection (used by scripts/e2e-browser.mjs).
   simulateDrop: () => dispatch({ type: 'lost', reason: 'test' }),
+  keepAwake: () => ({ lock: !!wakeLock, video: !keepAwakeVideo.paused }),
 };
 
 function setStatus(kind, text, detail = '') {
@@ -36,6 +38,9 @@ function setStatus(kind, text, detail = '') {
 
 function render() {
   const p = state.phase;
+  if ('mediaSession' in navigator) {
+    try { navigator.mediaSession.playbackState = p === 'playing' ? 'playing' : (p === 'stopped' || p === 'idle' ? 'none' : 'paused'); } catch {}
+  }
   const running = p === 'connecting' || p === 'playing' || p === 'retrying';
   ui.toggle.disabled = !paired;
   ui.toggle.textContent = running ? 'Durdur' : 'Dinlemeye başla';
@@ -231,20 +236,60 @@ async function collectStats() {
   }
 }
 
+// Keeping the screen on. Android may stop a page's audio once the screen turns off, so this is on
+// by default. The Wake Lock API needs HTTPS; on this plain-HTTP LAN page a tiny looping black
+// video with a silent audio track is played instead (Android keeps the screen on during video).
+const keepAwakeVideo = (() => {
+  const v = document.createElement('video');
+  v.src = '/keepawake.mp4';
+  v.loop = true;
+  v.playsInline = true;
+  v.setAttribute('playsinline', '');
+  v.setAttribute('aria-hidden', 'true');
+  v.className = 'keepawake';
+  document.body.appendChild(v);
+  return v;
+})();
+
 async function setWakeLock(on) {
-  if (!('wakeLock' in navigator)) return;
-  try {
-    if (on && !wakeLock) {
-      wakeLock = await navigator.wakeLock.request('screen');
-      wakeLock.addEventListener('release', () => { wakeLock = null; });
-    } else if (!on && wakeLock) {
-      await wakeLock.release();
-      wakeLock = null;
+  ui.wakeHint.textContent = '';
+  if ('wakeLock' in navigator) {
+    try {
+      if (on && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if (!on && wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+      }
+      return;
+    } catch {
+      // fall through to the video method
     }
-  } catch (e) {
-    ui.wakeHint.textContent = 'Ekran açık tutulamadı: ' + e.message;
-    ui.wake.checked = false;
   }
+  if (on) {
+    try { await keepAwakeVideo.play(); } catch (e) {
+      ui.wakeHint.textContent = 'Ekran açık tutulamadı. Telefonun ekran zaman aşımını uzatabilirsin.';
+    }
+  } else {
+    keepAwakeVideo.pause();
+  }
+}
+
+// Media Session: shows a playback notification and lets Chrome treat the page as a media
+// player, which helps it keep playing when the page is not in front.
+function setupMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: "Mac'ten canlı ses", artist: 'Mac Ses Köprüsü' });
+    navigator.mediaSession.setActionHandler('play', () => { if (state.phase !== 'playing') ui.toggle.click(); else play(); });
+    navigator.mediaSession.setActionHandler('pause', () => { if (state.phase === 'playing') ui.toggle.click(); });
+    navigator.mediaSession.setActionHandler('stop', () => { if (state.phase === 'playing') ui.toggle.click(); });
+  } catch {}
+}
+
+function setDim(on) {
+  ui.dim.classList.toggle('hidden', !on);
 }
 
 function setupUI() {
@@ -260,6 +305,7 @@ function setupUI() {
     if (running) {
       dispatch({ type: 'stop' });
       setWakeLock(false);
+      setDim(false);
     } else {
       // The tap is the user gesture that lets the page play sound later (autoplay policy).
       audio.play().catch(() => {});
@@ -275,16 +321,23 @@ function setupUI() {
     localStorage.setItem('mab.volume', ui.volume.value);
   });
 
-  if ('wakeLock' in navigator) {
-    ui.wakeHint.textContent = 'Telefon kilitlenince ya da tarayıcı arka plana geçince Android sesi durdurabilir.';
-    ui.wake.addEventListener('change', () => setWakeLock(ui.wake.checked));
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && ui.wake.checked && state.phase === 'playing') setWakeLock(true);
-    });
-  } else {
-    ui.wake.disabled = true;
-    ui.wakeHint.textContent = 'Bu bağlantı (HTTP) ekranı açık tutmayı desteklemiyor. Telefonun ekran zaman aşımını uzatabilirsin; ekran kilitlenince Android sesi durdurabilir.';
-  }
+  const savedWake = localStorage.getItem('mab.keepAwake');
+  ui.wake.checked = savedWake === null ? true : savedWake === '1';
+  ui.wake.addEventListener('change', () => {
+    localStorage.setItem('mab.keepAwake', ui.wake.checked ? '1' : '0');
+    const running = ['connecting', 'playing', 'retrying'].includes(state.phase);
+    setWakeLock(ui.wake.checked && running);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const running = ['connecting', 'playing', 'retrying'].includes(state.phase);
+    if (ui.wake.checked && running) setWakeLock(true);
+    // Coming back to the page: make sure sound is playing again.
+    if (state.phase === 'playing' && audio.paused) play();
+  });
+  ui.dimButton.addEventListener('click', () => setDim(true));
+  ui.dim.addEventListener('click', () => setDim(false));
+  setupMediaSession();
   window.addEventListener('online', () => { if (state.phase === 'retrying') dispatch({ type: 'retryNow' }); });
   window.addEventListener('pagehide', () => teardown());
 }

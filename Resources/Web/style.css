@@ -44,3 +44,7 @@ input[type=range] { width: 100%; margin: 14px 0 6px; accent-color: var(--accent)
 .stats dt { color: var(--muted); }
 .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 footer { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 4px 8px; }
+.keepawake { position: fixed; right: 0; bottom: 0; width: 32px; height: 32px; opacity: 0.01; pointer-events: none; }
+.dim { position: fixed; inset: 0; background: #000; z-index: 10; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
+.dim.hidden { display: none; }
+.dim p { color: #333; font-size: 0.8rem; margin: 0 0 32px; text-align: center; padding: 0 24px; }

@@ -138,6 +138,9 @@ check('WebRTC connected and playing', !!playing, await evaluate('window.__mab.st
 await sleep(500);
 check('audio element is playing (not blocked by autoplay)', (await evaluate('window.__mab.audio.paused')) === false);
 
+const ka = await evaluate('window.__mab.keepAwake()');
+check('screen kept on while playing (wake lock or video)', ka.lock || ka.video, JSON.stringify(ka));
+
 const st = await waitFor(async () => { const s = await evaluate('__t.stats()'); return s && s.received > 120 ? s : null; }, 10000);
 check('packets received > 120', !!st, st ? `received=${st.received} lost=${st.lost}` : 'none');
 check('Opus negotiated as stereo (stereo=1)', !!st?.codec && /opus/i.test(st.codec.mime) && /stereo=1/.test(st.codec.fmtp || ''),

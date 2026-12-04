@@ -31,7 +31,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Web"
 cp "$BIN/MacAudioBridge" "$APP/Contents/MacOS/MacAudioBridge"
 cp build/mab-transport "$APP/Contents/MacOS/mab-transport"
-cp Resources/Web/*.html Resources/Web/*.js Resources/Web/*.css "$APP/Contents/Resources/Web/"
+cp Resources/Web/*.html Resources/Web/*.js Resources/Web/*.css Resources/Web/*.mp4 "$APP/Contents/Resources/Web/"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" Resources/Info.plist > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 cp "$BIN/abtool" build/abtool

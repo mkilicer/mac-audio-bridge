@@ -28,6 +28,17 @@ var webFiles = map[string]string{
 	"/style.css":    "style.css",
 	"/latency.html": "latency.html",
 	"/latency.js":   "latency.js",
+	// A 4 s black video with a silent audio track. Playing it in a loop keeps an Android
+	// phone's screen on where the Wake Lock API is unavailable (plain HTTP).
+	"/keepawake.mp4": "keepawake.mp4",
+}
+
+// Explicit types: the platform MIME table is not guaranteed to know every extension.
+var contentTypes = map[string]string{
+	".html": "text/html; charset=utf-8",
+	".js":   "text/javascript; charset=utf-8",
+	".css":  "text/css; charset=utf-8",
+	".mp4":  "video/mp4",
 }
 
 type Server struct {
@@ -79,6 +90,9 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.NotFound(w, r)
 		return
+	}
+	if ct, ok := contentTypes[filepath.Ext(name)]; ok {
+		w.Header().Set("Content-Type", ct)
 	}
 	http.ServeContent(w, r, name, st.ModTime(), f)
 }

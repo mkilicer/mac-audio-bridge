@@ -52,9 +52,12 @@
     <section class="card" id="wakeCard">
       <label class="row switch">
         <span>Ekranı açık tut</span>
-        <input id="wake" type="checkbox">
+        <input id="wake" type="checkbox" checked>
       </label>
+      <p class="hint">Ekran kapanınca Android sesi kesebilir; bu yüzden dinlerken ekran açık kalır.
+        Pil için <b>Ekranı karart</b>'a dokun: ekran simsiyah olur ama açık kalır, ses devam eder.</p>
       <p id="wakeHint" class="hint"></p>
+      <button id="dimButton" class="secondary" type="button">Ekranı karart</button>
     </section>
 
     <footer>
@@ -62,5 +65,8 @@
     </footer>
   </main>
   <audio id="audio" playsinline></audio>
+  <div id="dim" class="dim hidden" role="button" aria-label="Karartmayı kapat">
+    <p>Ses çalmaya devam ediyor. Geri dönmek için dokun.</p>
+  </div>
 </body>
 </html>
