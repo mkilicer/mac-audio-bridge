@@ -54,7 +54,7 @@ codesign --force --timestamp=none ${KC_ARGS[@]+"${KC_ARGS[@]}"} -s "$SIGN" "$APP
 codesign --verify --deep --strict "$APP"
 
 echo "==> Zip"
-(cd build && rm -f MacAudioBridge.zip && ditto -c -k --keepParent MacAudioBridge.app MacAudioBridge.zip)
+(cd build && rm -f MacAudioBridge.zip && ditto -c -k --norsrc --noextattr --keepParent MacAudioBridge.app MacAudioBridge.zip)
 ls -lh build/MacAudioBridge.zip | awk '{print "    " $5 "  build/MacAudioBridge.zip"}'
 
 if [ "${1:-}" = "--install" ]; then
