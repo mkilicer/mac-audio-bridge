@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>tr</string>
+	<key>CFBundleExecutable</key><string>MacAudioBridge</string>
+	<key>CFBundleIdentifier</key><string>io.github.mkilicer.macaudiobridge</string>
+	<key>CFBundleName</key><string>MacAudioBridge</string>
+	<key>CFBundleDisplayName</key><string>Mac Ses Köprüsü</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>__VERSION__</string>
+	<key>CFBundleVersion</key><string>__BUILD__</string>
+	<key>LSMinimumSystemVersion</key><string>14.2</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<key>LSUIElement</key><true/>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Mac Ses Köprüsü, Mac'te çalan sesi aynı ağdaki telefonuna göndermek için sistem sesini yakalar. Ses kaydedilmez ve yerel ağ dışına çıkmaz.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Mac Ses Köprüsü, sesi yerel ağdaki telefonuna göndermek ve telefonun açtığı oynatıcı sayfasını sunmak için yerel ağı kullanır.</string>
+	<key>NSHumanReadableCopyright</key><string>MIT License</string>
+</dict>
+</plist>

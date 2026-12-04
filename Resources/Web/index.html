@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111418">
+  <title>Mac Ses Köprüsü</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/player.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Mac Ses Köprüsü</h1>
+      <p class="sub">Mac'te çalan ses bu telefondan çıkar. Görüntü Mac'te kalır.</p>
+    </header>
+
+    <section class="card status-card" aria-live="polite">
+      <div class="status-row">
+        <span id="dot" class="dot" aria-hidden="true"></span>
+        <span id="status">Hazırlanıyor…</span>
+      </div>
+      <p id="detail" class="detail"></p>
+    </section>
+
+    <button id="toggle" class="primary" type="button" disabled>Dinlemeye başla</button>
+    <button id="unmute" class="secondary hidden" type="button">Ses kapalı kaldı, açmak için dokun</button>
+
+    <section class="card">
+      <label for="volume" class="row">
+        <span>Ses seviyesi</span>
+        <output id="volumeOut" for="volume">100%</output>
+      </label>
+      <input id="volume" type="range" min="0" max="100" step="1" value="100">
+      <p class="hint">Bu ayar yalnızca bu sayfanın sesini değiştirir. Telefonun kendi ses tuşları da çalışır.</p>
+    </section>
+
+    <section class="card">
+      <h2>Bağlantı</h2>
+      <dl class="stats">
+        <dt>Mac</dt><dd id="host">–</dd>
+        <dt>Ağ gidiş-dönüş (RTT)</dt><dd id="rtt">–</dd>
+        <dt>Telefon tamponu</dt><dd id="jb">–</dd>
+        <dt>Kayıp paket</dt><dd id="lost">–</dd>
+        <dt>Doldurulan ses</dt><dd id="concealed">–</dd>
+      </dl>
+      <p class="hint">RTT ve tampon tarayıcının kendi ölçümleridir; uçtan uca gecikme bunların toplamından fazladır.</p>
+      <button id="reconnect" class="secondary" type="button" disabled>Yeniden bağlan</button>
+    </section>
+
+    <section class="card" id="wakeCard">
+      <label class="row switch">
+        <span>Ekranı açık tut</span>
+        <input id="wake" type="checkbox">
+      </label>
+      <p id="wakeHint" class="hint"></p>
+    </section>
+
+    <footer>
+      <p>Mikrofon ya da kamera izni istenmez. Ses yalnızca bu yerel ağda, Mac'ten bu telefona gider.</p>
+    </footer>
+  </main>
+  <audio id="audio" playsinline></audio>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gecikme testi — Mac Ses Köprüsü</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #ccc; font-family: -apple-system, system-ui, sans-serif; }
+    #flash { position: fixed; inset: 0; background: #fff; opacity: 0; }
+    #panel { position: fixed; left: 16px; bottom: 16px; right: 16px; max-width: 640px; font-size: 14px; line-height: 1.5; }
+    button { font: inherit; padding: 10px 18px; border-radius: 10px; border: 0; margin-right: 8px; }
+    #count { position: fixed; top: 16px; right: 20px; font: 600 28px ui-monospace, monospace; color: #666; }
+  </style>
+  <script type="module" src="/latency.js"></script>
+</head>
+<body>
+  <div id="flash"></div>
+  <div id="count">0</div>
+  <div id="panel">
+    <p><b>Gecikme testi.</b> Bu sayfayı <b>Mac'te</b> aç. Her saniye ekran beyaz yanıp söner ve aynı anda kısa bir tık sesi çalar.
+      Ses Mac Ses Köprüsü üzerinden telefona gider. Telefonu ekranın önüne koy ve ikisini birlikte ikinci bir kamerayla
+      (mümkünse 240 fps ağır çekim) kaydet. Kayıtta flaşın ilk karesi ile tık sesinin başlangıcı arasındaki süre uçtan uca gecikmedir.
+      Ayrıntılı yöntem: docs/TESTING.md.</p>
+    <button id="start" type="button">Başlat</button><button id="stop" type="button">Durdur</button>
+  </div>
+</body>
+</html>
