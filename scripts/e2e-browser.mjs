@@ -64,8 +64,9 @@ if (!url) finish();
 const profile = mkdtempSync(join(tmpdir(), 'mab-chrome-'));
 const browser = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   '--no-first-run', '--no-default-browser-check', '--autoplay-policy=user-gesture-required',
-  // In real-capture mode the system tap would record Chrome's own playback and feed it back.
-  ...(realMode ? ['--mute-audio'] : []), 'about:blank'],
+  // Muted: the test analyses the stream in the page and needs no speaker. In real-capture mode
+  // the tap would otherwise also record Chrome's own playback and feed it back.
+  '--mute-audio', 'about:blank'],
   { stdio: 'ignore' });
 const portFile = join(profile, 'DevToolsActivePort');
 const devPort = await waitFor(() => existsSync(portFile) && readFileSync(portFile, 'utf8').split('\n')[0], 15000);

@@ -66,6 +66,35 @@ enum SelfTest {
             }
         } else if let i = a.firstIndex(of: "--selftest-serve"), i + 2 < a.count {
             serve(seconds: Int(a[i + 1]) ?? 20, urlFile: URL(fileURLWithPath: a[i + 2]))
+        } else if let i = a.firstIndex(of: "--selftest-snapshot"), i + 1 < a.count {
+            MainActor.assumeIsolated { snapshot(to: URL(fileURLWithPath: a[i + 1])) }
+        }
+    }
+
+    /// Renders the menu panel while streaming the test tone into a PNG (for screenshots and
+    /// visual checks without clicking the menu bar). Restores the saved source afterwards.
+    @MainActor private static func snapshot(to out: URL) {
+        let model = AppModel.shared
+        let saved = model.source
+        model.source = .testTone
+        model.start()
+        let host = NSHostingView(rootView: MenuPanel().environmentObject(model))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 330, height: 700), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        window.orderFrontRegardless()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            model.pull()
+            host.layoutSubtreeIfNeeded()
+            let size = host.fittingSize
+            window.setContentSize(size)
+            host.layoutSubtreeIfNeeded()
+            if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: out)
+            }
+            model.stop()
+            model.source = saved
+            NSApp.terminate(nil)
         }
     }
 

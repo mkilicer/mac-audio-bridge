@@ -30,6 +30,10 @@ public final class AudioPipeline {
     private var finished: DispatchSemaphore?
     private let lock = NSLock()
     private var _stats = PipelineStats()
+    /// Ring counters when this pipeline started: the stats show only what this pipeline dropped,
+    /// not the intentional flush of old audio at start or earlier runs on the same ring.
+    private var baseOverflow: UInt64 = 0
+    private var baseDiscarded: UInt64 = 0
 
     public init(ring: OpaquePointer, inputRate: Double, sink: @escaping (Data) -> Void) {
         self.ring = ring
@@ -45,8 +49,8 @@ public final class AudioPipeline {
         var s = _stats
         var rs = mab_ring_stats()
         mab_ring_get_stats(ring, &rs)
-        s.ringOverflowFrames = rs.overflow_frames
-        s.ringDiscardedFrames = rs.discarded_frames
+        s.ringOverflowFrames = rs.overflow_frames &- baseOverflow
+        s.ringDiscardedFrames = rs.discarded_frames &- baseDiscarded
         s.ioCallbacks = rs.callbacks
         s.backlogMs = Double(rs.available) / inputRate * 1000
         return s
@@ -92,6 +96,12 @@ public final class AudioPipeline {
 
         // Drop whatever accumulated before we started: never play stale audio.
         mab_ring_discard_oldest(ring, 0)
+        var rs = mab_ring_stats()
+        mab_ring_get_stats(ring, &rs)
+        lock.lock()
+        baseOverflow = rs.overflow_frames
+        baseDiscarded = rs.discarded_frames
+        lock.unlock()
 
         while running.value {
             if mab_ring_available(ring) > maxBacklogFrames {
