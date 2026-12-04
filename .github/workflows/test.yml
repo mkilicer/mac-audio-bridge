@@ -26,7 +26,7 @@ jobs:
           go vet ./...
           go test -race -count=1 ./...
       - name: Web player tests
-        run: node --test Tests/web/
+        run: node --test Tests/web/*.test.mjs
       - name: Swift build and tests
         run: |
           swift build -c release --arch arm64
