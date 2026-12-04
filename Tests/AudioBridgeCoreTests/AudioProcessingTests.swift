@@ -87,13 +87,19 @@ import Testing
         let tone = TestToneSource(ring: ring, sampleRate: 44100)
         let pipe = AudioPipeline(ring: ring, inputRate: 44100) { collected.append($0) }
         try pipe.start()
+        let clock = ContinuousClock()
+        let began = clock.now
         try tone.start()
         try await Task.sleep(nanoseconds: 1_000_000_000)
         tone.stop()
+        let elapsed = clock.now - began
         pipe.stop()
 
+        // One packet per 20 ms of tone actually produced (the sleep may overshoot on a busy
+        // machine). The 9600 stale frames would add 10 more packets if they were sent.
         let packets = try collected.all.map { try AudioPacket.parse($0).0 }
-        #expect((45...52).contains(packets.count), "packets \(packets.count)")
+        let expected = Int((Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18) / 0.02)
+        #expect(packets.count >= expected - 6 && packets.count <= expected + 3, "packets \(packets.count), expected about \(expected)")
         for (i, h) in packets.enumerated() {
             #expect(h.sequence == UInt32(i))
             #expect(h.sampleTime == UInt64(i) * 960)

@@ -12,7 +12,7 @@ public final class TestToneSource: AudioSource {
     }
 
     public let sampleRate: Double
-    public var formatDescription: String { "Test sesi, \(Int(sampleRate)) Hz stereo Float32" }
+    public var formatDescription: String { "Test sesi · \(Int(sampleRate)) Hz · 2 kanal" }
     private let ring: OpaquePointer
     private let pattern: Pattern
     private var thread: Thread?

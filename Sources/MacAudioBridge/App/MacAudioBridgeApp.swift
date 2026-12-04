@@ -81,6 +81,8 @@ enum SelfTest {
         let host = NSHostingView(rootView: MenuPanel().environmentObject(model))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 330, height: 700), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = host
+        // Off screen: the snapshot needs a window, the user does not need to see it.
+        window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
         window.orderFrontRegardless()
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
             model.pull()

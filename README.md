@@ -7,9 +7,10 @@ Made for a Mac mini on a TV or monitor with no speakers, when you want to listen
 - Captures **all system sound** or **one app** with a Core Audio process tap (macOS 14.2+). No BlackHole, no virtual driver, no microphone, no screen recording.
 - Streams **Opus over WebRTC**, stereo, 48 kHz, about 128 kbit/s, with a small jitter buffer.
 - **Local network only.** No internet, no account, no telemetry, nothing recorded.
+- **Several phones at once** (up to 4): everyone scans the same QR code and listens on their own headphones.
 - Menu bar app in Turkish: start/stop, source, mute the Mac, QR code, live stats.
 
-> Status: version 0.1, early. Tested on one Mac mini (Apple Silicon, macOS 26.3) with headless Chrome on the same Mac. **Not yet tested on a real Android phone.** See [What was tested](#what-was-tested).
+> Status: version 0.1, early. Used daily on one Mac mini (Apple Silicon, macOS 26.3) with one Android phone and wired headphones: YouTube in Chrome on the Mac, sound on the phone. See [What was tested](#what-was-tested).
 
 ## Requirements
 
@@ -19,7 +20,7 @@ Made for a Mac mini on a TV or monitor with no speakers, when you want to listen
 ## Install
 
 1. Download `MacAudioBridge.zip` from [Releases](https://github.com/mkilicer/mac-audio-bridge/releases/latest), unzip it, move `MacAudioBridge.app` to `Applications`.
-2. The app is not notarized by Apple, so the first launch is blocked. Right-click the app and choose **Open**, or run:
+2. The app is not notarized by Apple, so the first launch is blocked. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to MacAudioBridge (on macOS 14 a right-click > **Open** also works). Or run:
 
    ```sh
    xattr -dr com.apple.quarantine /Applications/MacAudioBridge.app
@@ -51,14 +52,17 @@ Settings in the menu:
 
 - **Kaynak** (Source): all system sound, one app (playing apps are marked), or a test tone (left/right beeps) to check the phone without playing anything.
 - **Mac'in kendi sesini kapat**: mutes the Mac's own output while streaming (the tap's "muted when tapped" mode). The sound comes back when you stop.
-- **Ayarlar…**: port (default 8765; the next 9 are tried if taken), how many phones may listen at once (default 1), which network address goes into the QR code, launch at login (off by default).
+- **Ayarlar…**: port (default 8765; the next 9 are tried if taken), how many phones may listen at once (default 1, up to 4), which network address goes into the QR code, launch at login (off by default).
 - **Cihazları ayır** (Disconnect devices): forgets every paired phone and makes a new code.
 
 The phone page has Start/Stop, a volume slider (only this page's volume; the phone's volume keys work too), connection info, and **Yeniden bağlan** (Reconnect). It reconnects by itself after a drop (0.5 s, 1 s, 2 s … up to 5 s), always with a fresh connection, so no stale audio is played afterwards.
 
+**Several listeners:** set **Aynı anda dinleyebilecek cihaz** in Ayarlar… to 2–4, then everyone scans the same QR code (valid for 10 minutes; phones already paired stay paired when it changes). Each phone has its own volume. One more phone than the limit gets a "busy" message.
+
 ### Android notes
 
-- Keep the screen on, or keep Chrome in front. Android may stop sound from a background tab or a locked phone. "Keep screen on" (Wake Lock) only works on HTTPS pages, and this page is plain HTTP on the LAN, so the option is disabled there; raise the phone's screen timeout instead.
+- Android may stop sound when the screen turns off or Chrome goes to the background. The page keeps the screen on while playing (**Ekranı açık tut**, on by default). The Wake Lock API needs HTTPS, so on this plain-HTTP LAN page it plays a tiny silent, looping video instead, which keeps the screen on the same way a video player does. **Ekranı karart** (Dim screen) turns the page black to save the display; tap to come back.
+- If the sound still stops when the screen goes off, raise the phone's screen timeout. A small Android app with a background service would be the real fix; it is not built.
 - The page asks for no permissions: no microphone, no camera.
 - Phone and Mac must be on the same network. Guest Wi-Fi networks often block devices from reaching each other ("client isolation"); then nothing connects.
 
@@ -103,20 +107,25 @@ Automated (`scripts/test.sh`, all passing on a Mac mini M4, macOS 26.3, Chrome 1
 - Go: packet format, pairing (valid/invalid/expired/rotated code, rate limits, revoke, bounded sessions), static file allow-list and headers, Origin checks, WebSocket auth, a full WebRTC session with a Pion receiver (busy refusal, reconnect, revoke), port fallback. Run with the race detector.
 - Swift: ring buffer (wrap-around, mono/planar/multichannel, overflow, discard, concurrent producer/consumer), packet format (same golden vector as Go), resampler (44.1/96/32 kHz → 48 kHz, pitch and channel separation), Opus output (stereo, 20 ms, bitrate), the encode pipeline (packet rate, sequence numbers, stale audio dropped), helper event parsing, socket directory cleanup.
 - Web player: reconnect state machine and SDP stereo rewrite (node --test).
-- End to end, synthetic: test tone → engine → helper → headless Chrome running the real page: pairing, playback, stereo (left-only tone stays left), pitch, reconnect after a forced drop, no growing buffer, stop. 14/14.
-- End to end, real capture (`scripts/e2e-real-capture.sh`): a 1 kHz left-only tone played with `afplay` at 5% volume, captured by the signed app's Core Audio tap, received by headless Chrome: level 0.0176 RMS (expected 0.0177), 999.9 Hz, right channel silent, 14/14.
+- End to end, synthetic: test tone → engine → helper → headless Chrome running the real page: pairing, playback, stereo (left-only tone stays left), pitch, keep-screen-on, reconnect after a forced drop, no growing buffer, stop. 15/15, also over the LAN address (plain HTTP, where the video fallback is used).
+- End to end, real capture (`scripts/e2e-real-capture.sh`): a 1 kHz left-only tone played with `afplay` at 5% volume, captured by the signed app's Core Audio tap, received by headless Chrome: level 0.0176 RMS (expected 0.0177), 999.9 Hz, right channel silent.
+
+By hand:
+
+- One Android phone with Chrome on home Wi-Fi, wired headphones, YouTube playing in Chrome on the Mac: pairing by QR code, playback, sound in sync enough to watch videos.
 
 Not tested yet:
 
-- **A real Android phone** over Wi-Fi (the whole point of the app). Feedback welcome: phone model, Android/Chrome version, what worked.
-- End-to-end latency (procedure in docs/TESTING.md).
-- Long runs (30 min / 2 h), sleep/wake, switching output devices while streaming, per-app capture with real apps (Safari, Chrome, VLC…).
-- Intel Macs and macOS versions other than 26.3.
+- Whether the keep-screen-on video keeps the sound going with the screen untouched for a long time on real phones.
+- More than one real phone at once (tested only with automated receivers).
+- End-to-end latency in numbers (procedure in docs/TESTING.md).
+- Long runs (30 min / 2 h), sleep/wake, switching output devices while streaming.
+- Other phones, Intel Macs and macOS versions other than 26.3. Feedback welcome: phone model, Android/Chrome version, what worked.
 
 ## Known limits
 
-- The phone must stay awake with the page in front; Android may pause background audio.
-- Plain HTTP on the LAN: no Wake Lock, and see the security model above.
+- The phone should keep the page in front; Android may pause background audio (see Android notes).
+- Plain HTTP on the LAN: see the security model above.
 - macOS may show its screen/audio recording indicator in the menu bar while capturing. That is expected.
 - Per-app capture follows the app's audio processes; a browser that plays through a shared helper process may need "all system sound".
 - With **mute the Mac** off and the phone near the Mac, you hear both, slightly offset.
@@ -131,10 +140,12 @@ MIT, see [LICENSE](LICENSE). Third-party licenses: [THIRD_PARTY_NOTICES.md](THIR
 
 Mac'te çalan sesi aynı Wi-Fi'deki Android telefona canlı gönderir. Görüntü Mac'te kalır, ses telefondan (örneğin kulaklıktan) çıkar. Telefona uygulama kurulmaz: Chrome'da bir sayfa açılır.
 
-Kurulum: [Releases](https://github.com/mkilicer/mac-audio-bridge/releases/latest) sayfasından `MacAudioBridge.zip`'i indir, `MacAudioBridge.app`'i Uygulamalar'a taşı, ilk açılışta sağ tıklayıp **Aç**'ı seç (uygulama Apple onaylı değil) ya da `xattr -dr com.apple.quarantine /Applications/MacAudioBridge.app` çalıştır. Apple Silicon ve macOS 14.2+ gerekir.
+Kurulum: [Releases](https://github.com/mkilicer/mac-audio-bridge/releases/latest) sayfasından `MacAudioBridge.zip`'i indir, `MacAudioBridge.app`'i Uygulamalar'a taşı. Uygulama Apple onaylı olmadığı için ilk açılış engellenir: **Sistem Ayarları > Gizlilik ve Güvenlik**'te aşağıdaki **Yine de Aç** düğmesine bas ya da `xattr -dr com.apple.quarantine /Applications/MacAudioBridge.app` çalıştır. Apple Silicon ve macOS 14.2+ gerekir.
 
-Kullanım: menü çubuğundaki dalga simgesine tıkla, **Başlat**'a bas. İlk seferde macOS sistem sesini kaydetme izni ister, izin ver (Sistem Ayarları > Gizlilik ve Güvenlik > Ekran ve Sistem Sesi Kaydı). QR kodu telefonla okut, Chrome'da açılan sayfada **Dinlemeye başla**'ya dokun. Telefon ve Mac aynı ağda olmalı; ekran açık ve Chrome önde kalmalı.
+Kullanım: menü çubuğundaki dalga simgesine tıkla, **Başlat**'a bas. İlk seferde macOS sistem sesini kaydetme izni ister, izin ver (Sistem Ayarları > Gizlilik ve Güvenlik > Ekran ve Sistem Sesi Kaydı). QR kodu telefonla okut, Chrome'da açılan sayfada **Dinlemeye başla**'ya dokun. Telefon ve Mac aynı ağda olmalı; Chrome önde kalmalı. Sayfa çalarken telefon ekranını açık tutar; **Ekranı karart** ekranı siyaha çevirir, ses devam eder.
+
+Birden çok kişi: **Ayarlar…**'da "Aynı anda dinleyebilecek cihaz"ı 2–4 yap, herkes aynı QR kodu okutsun. Herkes kendi kulaklığından dinler.
 
 Her şey yerel ağda kalır: internete veri gitmez, ses kaydedilmez, hesap yok. Bağlantı kodu 10 dakikada bir yenilenir; **Cihazları ayır** tüm eşleşmeleri iptal eder.
 
-Durum: 0.1, erken sürüm. Mac tarafı ve tarayıcıya kadar olan yol otomatik testlerle doğrulandı; **gerçek bir Android telefonda henüz denenmedi**, uçtan uca gecikme de henüz ölçülmedi.
+Durum: 0.1, erken sürüm. Mac tarafı otomatik testlerle doğrulandı; bir Android telefonda kablolu kulaklıkla günlük kullanılıyor. Uçtan uca gecikme henüz sayıyla ölçülmedi, birden çok gerçek telefon aynı anda denenmedi.

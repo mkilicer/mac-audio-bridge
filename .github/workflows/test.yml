@@ -1,0 +1,33 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: TransportService/go.mod
+          cache-dependency-path: TransportService/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Go vet and tests (race)
+        working-directory: TransportService
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+      - name: Web player tests
+        run: node --test Tests/web/
+      - name: Swift build and tests
+        run: |
+          swift build -c release --arch arm64
+          swift test

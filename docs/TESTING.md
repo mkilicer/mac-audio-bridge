@@ -55,7 +55,10 @@ Record the phone model, Android and Chrome versions, Wi-Fi band, and headphones 
 7. **Cihazları ayır**: the phone shows "Eşleşme gerekli"; scanning the new QR works again.
 8. A second phone while the limit is 1: it shows that another device is connected.
 9. An old QR link (after **Yeni kod** or after 10 minutes): "Kod geçersiz" / "süresi dolmuş".
-10. Lock the phone screen for 30 s, unlock: note whether sound continued (Android-dependent).
+10. Leave the phone untouched past its screen timeout with **Ekranı açık tut** on: the screen should
+    stay on and sound continue. Try **Ekranı karart** too. Then lock the phone for 30 s, unlock: note
+    whether sound continued (Android-dependent).
+10a. Limit 2–4 in Ayarlar…, two phones scan the same QR: both play, each with its own volume.
 11. Per-app source: play in Safari, select Safari, then play in another app — only Safari is heard.
 12. Change the Mac's output device while streaming: short gap, then sound continues.
 13. Sleep the Mac, wake it: the stream recovers (or note what happens).
@@ -91,7 +94,8 @@ lip-sync.
 
 ## Not verified so far
 
-- No real Android phone yet, so no Wi-Fi run, no Android background/lock behaviour, no measured
-  end-to-end latency.
+- One Android phone over home Wi-Fi with wired headphones works (pairing, playback, watching
+  YouTube on the Mac). Not yet checked on a phone: the keep-screen-on video over a long time,
+  lock-screen behaviour, two real phones at once. End-to-end latency not measured in numbers.
 - No 30-minute or 2-hour run.
 - Sleep/wake, output-device switching, per-app capture with real apps.

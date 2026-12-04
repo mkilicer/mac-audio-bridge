@@ -187,8 +187,8 @@ public final class CoreAudioTap: AudioSource {
     }
 
     static func describe(_ f: AudioStreamBasicDescription) -> String {
-        let interleaved = (f.mFormatFlags & kAudioFormatFlagIsNonInterleaved) == 0
+        // Short enough for the menu; the full layout is not useful to the user.
         let kind = (f.mFormatFlags & kAudioFormatFlagIsFloat) != 0 ? "Float\(f.mBitsPerChannel)" : "Int\(f.mBitsPerChannel)"
-        return "\(Int(f.mSampleRate)) Hz, \(f.mChannelsPerFrame) kanal, \(kind), \(interleaved ? "interleaved" : "non-interleaved")"
+        return "\(Int(f.mSampleRate)) Hz · \(f.mChannelsPerFrame) kanal · \(kind)"
     }
 }

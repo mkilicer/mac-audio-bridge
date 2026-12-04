@@ -183,12 +183,12 @@ struct StatsView: View {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 3) {
                 row("Biçim", model.sourceFormat)
                 row("Saat kaynağı", model.outputDeviceName)
-                row("Mac tamponu (hesaplanan)", ms(s.backlogMs))
-                row("Ağ gidiş-dönüş (telefon ölçümü)", ms(peer?.rttMs))
-                row("Telefon tamponu (telefon ölçümü)", ms(peer?.jitterBufferMs))
-                row("Atılan kare", "\(s.ringOverflowFrames + s.ringDiscardedFrames)")
-                row("Kayıp paket", peer.map { "\($0.packetsLost ?? 0) / \($0.packetsReceived ?? 0)" } ?? "–")
-                row("Gönderilemeyen", "\(model.senderDropped)")
+                row("Mac tamponu", ms(s.backlogMs), help: "Mac'te gönderilmeyi bekleyen ses (Mac'te hesaplanır).")
+                row("Ağ gidiş-dönüş", ms(peer?.rttMs), help: "Telefonun ölçtüğü ağ gidiş-dönüş süresi.")
+                row("Telefon tamponu", ms(peer?.jitterBufferMs), help: "Telefondaki tarayıcının ses tamponu (telefon ölçer).")
+                row("Atılan kare", "\(s.ringOverflowFrames + s.ringDiscardedFrames)", help: "Gecikme birikmesin diye atılan eski ses.")
+                row("Kayıp paket", peer.map { "\($0.packetsLost ?? 0) / \($0.packetsReceived ?? 0)" } ?? "–", help: "Telefona ulaşmayan / ulaşan paket.")
+                row("Gönderilemeyen", "\(model.senderDropped)", help: "Mac'te gönderilemeden atılan paket.")
             }
             .font(.caption)
             Text("Uçtan uca gecikme bu değerlerin toplamından fazladır; ölçmek için Gecikme testi.")
@@ -196,11 +196,14 @@ struct StatsView: View {
         }
     }
 
-    private func row(_ k: String, _ v: String) -> some View {
+    private func row(_ k: String, _ v: String, help: String = "") -> some View {
         GridRow {
-            Text(k).foregroundStyle(.secondary)
+            Text(k).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             Text(v).monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .help(help)
     }
 
     private func ms(_ v: Double?) -> String {
