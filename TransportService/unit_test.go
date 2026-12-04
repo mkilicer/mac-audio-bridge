@@ -150,3 +150,22 @@ func TestKeepInterface(t *testing.T) {
 		}
 	}
 }
+
+func TestSessionTableIsBounded(t *testing.T) {
+	p, now := newTestPairing()
+	tok, _ := p.Rotate()
+	p.PerIPLimit, p.GlobalLimit = 1000, 1000
+	first, _, _ := p.Redeem("a", tok)
+	for i := 0; i < MaxSessions; i++ {
+		*now = now.Add(time.Second)
+		if _, _, err := p.Redeem("a", tok); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p.SessionCount() != MaxSessions {
+		t.Fatalf("sessions %d", p.SessionCount())
+	}
+	if _, ok := p.Lookup(first); ok {
+		t.Fatal("oldest session was not evicted")
+	}
+}

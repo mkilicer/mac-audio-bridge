@@ -65,6 +65,9 @@ func randomString(nBytes int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+// MaxSessions bounds how many paired browsers are remembered at once.
+const MaxSessions = 16
+
 // Rotate replaces the pairing token. The old token stops working immediately.
 func (p *Pairing) Rotate() (string, time.Time) {
 	p.mu.Lock()
@@ -119,6 +122,17 @@ func (p *Pairing) Redeem(ip, token string) (cookie string, s *Session, err error
 	}
 	if !p.Now().Before(p.expires) {
 		return "", nil, ErrExpiredToken
+	}
+	// Bounded: the oldest session is forgotten when the table is full.
+	if len(p.sessions) >= MaxSessions {
+		var oldestKey [32]byte
+		var oldest *Session
+		for k, v := range p.sessions {
+			if oldest == nil || v.PairedAt.Before(oldest.PairedAt) {
+				oldestKey, oldest = k, v
+			}
+		}
+		delete(p.sessions, oldestKey)
 	}
 	cookie = randomString(32)
 	s = &Session{ID: randomString(6), PairedAt: p.Now(), RemoteIP: ip}
