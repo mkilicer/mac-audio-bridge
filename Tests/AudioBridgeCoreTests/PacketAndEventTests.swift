@@ -28,6 +28,8 @@ import Testing
         func ev(_ s: String) -> TransportEvent? { TransportProcess.parse(line: Data(s.utf8)) }
         #expect(ev(#"{"event":"listening","port":8766,"addresses":["en0=192.168.1.5","bad"]}"#)
             == .listening(port: 8766, addresses: [NetworkAddress(interface: "en0", ip: "192.168.1.5")]))
+        #expect(ev(#"{"event":"addresses","addresses":["en1=10.0.0.4"]}"#)
+            == .addresses([NetworkAddress(interface: "en1", ip: "10.0.0.4")]))
         if case let .pairing(tok, exp) = ev(#"{"event":"pairing","token":"abc","expiresAt":"2026-12-04T12:10:00Z"}"#) {
             #expect(tok == "abc")
             #expect(exp == ISO8601DateFormatter().date(from: "2026-12-04T12:10:00Z"))

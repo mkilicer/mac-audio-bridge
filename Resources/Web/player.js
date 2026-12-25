@@ -19,6 +19,7 @@ let pc = null;
 let retryTimer = null;
 let statsTimer = null;
 let disconnectTimer = null;
+let connectTimer = null;
 let wakeLock = null;
 let lastStats = null;
 
@@ -66,6 +67,8 @@ function render() {
 function dispatch(ev) {
   const r = reduce(state, ev);
   state = r.state;
+  if (state.phase === 'playing') clearTimeout(connectTimer);
+  if (state.phase === 'needsPairing') setWakeLock(false); // nothing will play: let the screen turn off
   for (const fx of r.effects) {
     if (fx === 'connect') connect();
     else if (fx === 'teardown') teardown();
@@ -105,6 +108,7 @@ async function pairFromFragment() {
 }
 
 function teardown() {
+  clearTimeout(connectTimer);
   clearTimeout(disconnectTimer);
   clearInterval(statsTimer);
   statsTimer = null;
@@ -130,6 +134,8 @@ function connect() {
   const sock = new WebSocket(proto + location.host + '/ws');
   ws = sock;
   let gotOffer = false;
+  // An unreachable Mac (asleep, other network) can keep a socket "connecting" for minutes.
+  connectTimer = setTimeout(() => { if (sock === ws) dispatch({ type: 'lost', reason: 'timeout' }); }, 12000);
   sock.onmessage = async (e) => {
     if (sock !== ws) return;
     let m;
@@ -145,6 +151,7 @@ function connect() {
     if (sock !== ws) return;
     if (!gotOffer) {
       const ok = await checkSession();
+      if (sock !== ws) return;
       if (ok === false) { paired = false; dispatch({ type: 'unauthorized' }); return; }
     }
     dispatch({ type: 'lost', reason: 'signaling' });
@@ -340,6 +347,12 @@ function setupUI() {
   setupMediaSession();
   window.addEventListener('online', () => { if (state.phase === 'retrying') dispatch({ type: 'retryNow' }); });
   window.addEventListener('pagehide', () => teardown());
+  // Back from the browser's page cache: the connection was closed on the way out.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && ['connecting', 'playing', 'retrying'].includes(state.phase)) dispatch({ type: 'retryNow' });
+  });
+  // A new QR code opened in this same tab only changes the fragment; reload to pair with it.
+  window.addEventListener('hashchange', () => { if (/[#&]t=/.test(location.hash)) location.reload(); });
 }
 
 async function boot() {

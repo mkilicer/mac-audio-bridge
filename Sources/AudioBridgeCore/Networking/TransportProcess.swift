@@ -27,6 +27,8 @@ public struct TransportStatus: Equatable, Sendable {
 
 public enum TransportEvent: Equatable, Sendable {
     case listening(port: Int, addresses: [NetworkAddress])
+    /// The Mac's LAN addresses changed since `listening`.
+    case addresses([NetworkAddress])
     case pairing(token: String, expiresAt: Date)
     case paired(session: String, remote: String)
     case revoked(sessions: Int)
@@ -181,16 +183,21 @@ public final class TransportProcess {
         }
     }
 
+    private static func parseAddresses(_ obj: [String: Any]) -> [NetworkAddress] {
+        (obj["addresses"] as? [String] ?? []).compactMap { s in
+            let parts = s.split(separator: "=", maxSplits: 1).map(String.init)
+            return parts.count == 2 ? NetworkAddress(interface: parts[0], ip: parts[1]) : nil
+        }
+    }
+
     static func parse(line: Data) -> TransportEvent? {
         guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
               let event = obj["event"] as? String else { return nil }
         switch event {
         case "listening":
-            let addrs = (obj["addresses"] as? [String] ?? []).compactMap { s -> NetworkAddress? in
-                let parts = s.split(separator: "=", maxSplits: 1).map(String.init)
-                return parts.count == 2 ? NetworkAddress(interface: parts[0], ip: parts[1]) : nil
-            }
-            return .listening(port: obj["port"] as? Int ?? 0, addresses: addrs)
+            return .listening(port: obj["port"] as? Int ?? 0, addresses: parseAddresses(obj))
+        case "addresses":
+            return .addresses(parseAddresses(obj))
         case "pairing":
             let exp = (obj["expiresAt"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) } ?? Date()
             return .pairing(token: obj["token"] as? String ?? "", expiresAt: exp)

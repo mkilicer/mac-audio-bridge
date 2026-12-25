@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -213,7 +214,8 @@ func run(port, tries int, bind, webDir, sock string, maxClients int, ttl time.Du
 	httpErr := make(chan error, 1)
 	go func() { httpErr <- httpSrv.Serve(ls.tcp) }()
 
-	emit("listening", map[string]any{"port": ls.port, "addresses": localIPv4s(), "version": version})
+	addrs := localIPv4s()
+	emit("listening", map[string]any{"port": ls.port, "addresses": addrs, "version": version})
 	tok, exp := pairing.Rotate()
 	emit("pairing", map[string]any{"token": tok, "expiresAt": exp.UTC().Format(time.RFC3339)})
 
@@ -287,6 +289,10 @@ func run(port, tries int, bind, webDir, sock string, maxClients int, ttl time.Du
 				return fmt.Errorf("http: %w", err)
 			}
 		case <-ticker.C:
+			if now := localIPv4s(); !slices.Equal(now, addrs) {
+				addrs = now
+				emit("addresses", map[string]any{"addresses": now})
+			}
 			if _, _, valid := pairing.Current(); !valid {
 				t, e := pairing.Rotate()
 				emit("pairing", map[string]any{"token": t, "expiresAt": e.UTC().Format(time.RFC3339)})

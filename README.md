@@ -130,6 +130,7 @@ Not tested yet:
 - Per-app capture follows the app's audio processes; a browser that plays through a shared helper process may need "all system sound".
 - With **mute the Mac** off and the phone near the Mac, you hear both, slightly offset.
 - If the Mac's output device changes, capture restarts (a short gap).
+- If the Mac moves to another network (new IP address), streaming restarts with a new QR code; scan it again.
 - Latency depends heavily on the phone; Bluetooth headphones add 100–300 ms.
 
 ## License
